@@ -137,7 +137,7 @@ de aplicaciones MVC, sesiones PHP y MySQL.
 
 [Contexto]
 Proyecto: Encriptacion_PHP — PHP MVC con Composer (sin framework).
-Stack: PHP 8.2+, MySQLi, Bootstrap 4, SweetAlert2.
+Stack: PHP 8.4+, MySQLi, Bootstrap 4, SweetAlert2.
 Archivo donde ocurre el error: [ruta completa]
 Método/función afectada: [nombre]
 
@@ -257,7 +257,7 @@ y manejo de sesiones/cookies.
 
 [Contexto]
 Proyecto: Encriptacion_PHP — PHP MVC con Composer (sin framework).
-Stack: PHP 8.2+, MySQLi, Bootstrap 4, SweetAlert2.
+Stack: PHP 8.4+, MySQLi, Bootstrap 4, SweetAlert2.
 Módulo: auth (login).
 
 BD relevante:
@@ -306,7 +306,7 @@ arquitectura MVC y seguridad web (autenticación, hashing, sesiones).
 
 [Contexto]
 Proyecto: Encriptacion_PHP — PHP MVC con Composer (sin framework).
-Stack: PHP 8.2+, MySQLi, PHPUnit ^11.0.
+Stack: PHP 8.4+, MySQLi, PHPUnit ^13.5.
 DB de prueba: login_test (nunca login).
 
 Infraestructura de tests ya existente:
@@ -327,7 +327,7 @@ Métodos a cubrir: [lista]
 - NO mocks de mysqli — conexión real a login_test
 - NO cargar app/Config/autoload.php
 - Extender Tests\TestCase, no PHPUnit\Framework\TestCase directamente
-- PHPUnit 11: usar #[Test] y #[DataProvider] (atributos PHP 8, no anotaciones @)
+- PHPUnit 13: usar #[Test] y #[DataProvider] (atributos PHP 8, no anotaciones @)
 - Comparaciones de fechas contra MySQL: usar DATE_SUB(NOW(), INTERVAL X HOUR) — no timestamps PHP
 - Cada test independiente: no depender del orden de ejecución
 - Ubicar en tests/Unit/ si cubre una clase aislada, tests/Integration/ si orquesta varias
@@ -402,7 +402,7 @@ Actúa como desarrollador PHP Senior especializado en testing de integración co
 arquitectura MVC y seguridad web.
 
 [Contexto]
-Proyecto: Encriptacion_PHP. PHPUnit ^11.0 en require-dev.
+Proyecto: Encriptacion_PHP. PHPUnit ^13.5 en require-dev.
 Clases: app/Core/Auth.php + app/Model/User.php
 DB de prueba: login_test (MySQL real, no mocks).
 
@@ -415,7 +415,7 @@ y GitHub Actions workflow.
 - NO mocks de mysqli, NO cargar autoload.php, NO usar Database singleton en tests
 - Bootstrap: parse_ini_file(.env.testing) → $_ENV antes del autoload de Composer
 - CACHE_ENABLED=false; salvaguarda si DB_DATABASE === 'login'
-- PHPUnit 11 con atributos #[Test]
+- PHPUnit 13 con atributos #[Test]
 
 [Formato de salida]
 Plan en 4 fases con objetivo, archivos, decisiones técnicas y código completo.
@@ -592,5 +592,5 @@ Al final: queries SQL finales, consideraciones de seguridad, checklist de testin
 
 ---
 
-_Última actualización: 2026-11-13 — 1.18.0 (middleware declarativo, capa de servicios, PHPStan/Pint y 177 pruebas)_
+_Última actualización: 2026-12-25 — 1.19.0 (PHP 8.4, PHPUnit 13, PHPMailer 7)_
 _Mantener sincronizado con CLAUDE.md al agregar features nuevas._

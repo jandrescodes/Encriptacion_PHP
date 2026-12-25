@@ -1,72 +1,59 @@
 <div align="center">
 
-# SecureAuth — PHP MVC Authentication System
+# SecureAuth
 
-[![Version](https://img.shields.io/badge/version-1.18.0-blue.svg?style=flat-square)](https://github.com/jandrescodes/Encriptacion_PHP/releases/tag/1.18.0)
+**Authentication and user management in plain PHP — custom MVC, no framework.**
+
+[![Version](https://img.shields.io/badge/version-1.19.0-blue.svg?style=flat-square)](https://github.com/jandrescodes/Encriptacion_PHP/releases/tag/1.19.0)
 [![Tests](https://github.com/jandrescodes/Encriptacion_PHP/actions/workflows/tests.yml/badge.svg)](https://github.com/jandrescodes/Encriptacion_PHP/actions/workflows/tests.yml)
-[![PHP Version](https://img.shields.io/badge/PHP->=8.2-777BB4.svg?style=flat-square&logo=php)](https://php.net/)
-[![PHPMailer](https://img.shields.io/badge/PHPMailer-^6.9-1F3B5F.svg?style=flat-square)](https://github.com/PHPMailer/PHPMailer)
+[![PHP Version](https://img.shields.io/badge/PHP->=8.4-777BB4.svg?style=flat-square&logo=php)](https://php.net/)
+[![PHPMailer](https://img.shields.io/badge/PHPMailer-^7.5-1F3B5F.svg?style=flat-square)](https://github.com/PHPMailer/PHPMailer)
 [![License](https://img.shields.io/badge/license-MIT-green.svg?style=flat-square)](LICENSE)
 
-Custom PHP MVC authentication system built with Composer, a lightweight router, and role-based access control.
+[Screenshots](#screenshots) · [Features](#features) · [Quick start](#quick-start) · [Security](#security) · [Testing](#testing)
 
 </div>
 
-## Table of Contents
+---
 
-- [SecureAuth — PHP MVC Authentication System](#secureauth--php-mvc-authentication-system)
-  - [Table of Contents](#table-of-contents)
-  - [Screenshots](#screenshots)
-    - [Login](#login)
-    - [Dashboard](#dashboard)
-    - [Active Sessions](#active-sessions)
-    - [Activity Log](#activity-log)
-  - [Features](#features)
-  - [Requirements](#requirements)
-  - [Installation](#installation)
-    - [Google OAuth Setup](#google-oauth-setup)
-  - [Project Structure](#project-structure)
-  - [Usage](#usage)
-  - [URL Routing](#url-routing)
-  - [Security](#security)
-  - [Cache](#cache)
-  - [Testing](#testing)
-    - [Local setup](#local-setup)
-    - [CI](#ci)
-  - [Contributing](#contributing)
-  - [License](#license)
+## Overview
+
+SecureAuth is a PHP MVC authentication system built with Composer, a lightweight router and role-based access control. It covers the full account lifecycle — sign-in (password or Google), recovery, profile, session management — plus an admin panel with an audit log.
+
+| Layer    | Technology                                           |
+| -------- | ---------------------------------------------------- |
+| Backend  | PHP 8.4, custom MVC core, MySQLi prepared statements |
+| Database | MySQL / MariaDB                                      |
+| Cache    | Files by default, Redis / Valkey optional            |
+| Frontend | Bootstrap 4, DataTables, SweetAlert2, FontAwesome    |
+| Mail     | PHPMailer 7 over SMTP with STARTTLS                  |
+| Quality  | PHPUnit 13, PHPStan, Pint, GitHub Actions            |
 
 ## Screenshots
 
 ### Login
 
-Secure login form with account lockout, email-based password recovery, and an optional **Continue with Google** (OAuth 2.0 + OpenID Connect) button.
+Password or Google sign-in, with account lockout and email-based recovery.
 
-![Login](docs/screenshots/login.png)
-
----
+<img src="docs/screenshots/login.png" alt="Login" width="100%">
 
 ### Dashboard
 
-Live metrics — total users, logins today, failed attempts, and locked accounts — plus a feed of recent audit events.
+Users, logins today, failed attempts, locked accounts and recent audit events.
 
-![Dashboard](docs/screenshots/dashboard.png)
-
----
+<img src="docs/screenshots/dashboard.png" alt="Dashboard" width="100%">
 
 ### Active Sessions
 
-Every active login, with device/browser and IP, and the ability to revoke individual sessions or all but the current one.
+Revoke one device, or all but the current one.
 
-![Active Sessions](docs/screenshots/sessions.png)
-
----
+<img src="docs/screenshots/sessions.png" alt="Active Sessions" width="100%">
 
 ### Activity Log
 
-Full audit trail with server-side filtering by event type, username, and date range.
+Server-side filters by event type, username and date range.
 
-![Activity Log](docs/screenshots/activity-log.png)
+<img src="docs/screenshots/activity-log.png" alt="Activity Log" width="100%">
 
 ## Features
 
@@ -93,18 +80,18 @@ Full audit trail with server-side filtering by event type, username, and date ra
 - SweetAlert2 notifications for CRUD and authentication feedback
 - 177-test PHPUnit suite (unit + integration) running against a real MySQL database, with CI via GitHub Actions
 
-> See [Security](#security) below for how each of these is implemented under the hood.
+## Quick start
 
-## Requirements
+### Requirements
 
-- PHP >= 8.2
+- PHP >= 8.4
 - MySQL / MariaDB
 - Apache with `mod_rewrite` (XAMPP recommended)
 - Composer
 - Gmail account with an App Password (or any SMTP provider)
 - Optional — for "Continue with Google": a Google Cloud project with a **Web application** OAuth 2.0 Client ID/Secret (see [Google OAuth Setup](#google-oauth-setup))
 
-## Installation
+### Installation
 
 1. Clone the repository:
 
@@ -141,7 +128,10 @@ mysql -u root -p < database/seeds.sql
 
 6. Place the project in your server's web root (e.g. `htdocs/` in XAMPP) and open `APP_URL` in your browser.
 
-### Google OAuth Setup
+<a id="google-oauth-setup"></a>
+
+<details>
+<summary><b>Google OAuth setup (optional)</b></summary>
 
 This step is optional. Without it the app works normally but the "Continue with Google" button on the login page is hidden.
 
@@ -163,12 +153,68 @@ This step is optional. Without it the app works normally but the "Continue with 
 
 > Implementation is pure PHP (cURL + custom methods), no third-party OAuth library. See the OAuth bullet under [Security](#security) for the guarantees.
 
-## Project Structure
+</details>
+
+## Usage
+
+1. Open `http://localhost/Encriptacion_PHP/public/` in your browser
+2. Log in with a seeded user (e.g. username `Admin`, password `123456`; requires the sample data from step 5. These are demo credentials: do not use them outside your machine)
+3. Click your username in the nav to access your **profile** — edit info or change password
+4. Visit `/sessions` to view your active sessions and revoke any device individually or all-but-current
+5. Admin users (`is_admin = 1`) see the **Users** and **Activity Log** links in the nav → full CRUD and audit history
+6. To recover a password, click "Forgot your password?" on the login page
+
+## Security
+
+The main guarantees, grouped by area:
+
+<details>
+<summary><b>Passwords and recovery</b></summary>
+
+- Passwords hashed with bcrypt (`PASSWORD_DEFAULT`, cost 12 on PHP 8.4)
+- Reset tokens: 256-bit (`bin2hex(random_bytes(32))`), 1-hour expiry, single-use, stored as SHA-256 hash in DB
+- **User enumeration prevention** — `forgot-password` always returns the same generic response regardless of whether the email is registered
+- Email validated with `filter_var()` before DB lookup
+- SMTP with STARTTLS (port 587)
+- **Account lockout** — 5 consecutive failed logins lock the account for 15 min (configurable); only tracked for existing usernames; lockout cleared on successful login or password reset
+- **Per-IP login throttle (optional)** — `LOGIN_IP_THROTTLE_ENABLED=true` limits login attempts per IP (`LOGIN_IP_MAX_ATTEMPTS` per `LOGIN_IP_WINDOW` seconds) with Redis `INCR` + `EXPIRE`; the IP is stored as a SHA-256 hash and it fails open if Redis is down (the per-account lockout still applies)
+
+</details>
+
+<details>
+<summary><b>Sessions</b></summary>
+
+- Session set only after successful `password_verify()`; `session_regenerate_id(true)` called immediately after to prevent session fixation
+- **Secure session cookie** — `session_start_secure()` helper enforces `HttpOnly`, `SameSite=Lax`, and `Secure` (on HTTPS) on every session start — including after logout and session timeout. `Lax` (not `Strict`) so the session survives the cross-site top-level navigation the Google OAuth callback performs, while still blocking cross-site POST (CSRF)
+- Remember-me: raw token in cookie, SHA-256 hash in DB — cookie is `HttpOnly`, `SameSite=Strict`, `Secure` on HTTPS (the remember-me cookie stays `Strict`; only the session cookie is `Lax`, for the OAuth callback)
+- Session timeout enforced on every protected request; clears remember cookie to prevent silent re-login
+- **Active sessions** — every login stores only the SHA-256 hash of a random session token in `user_sessions` (never the raw token); `ActiveSessionMiddleware` checks the hash on protected requests and force-logs-out the browser if the row was revoked; revoke/revoke-others queries are always scoped to `user_id`, so one user cannot terminate another's session
+- **Redis sessions (optional)** — `SESSION_DRIVER=redis` uses the native phpredis handler with locking and `session.use_strict_mode=1`; falls back to files if Redis is unreachable. Session payload (`session_token`, CSRF token, OAuth `state`) is stored in clear in Redis, like in the session files today, and the key is the session ID: protect Redis with the ACL user, local `bind` and no persistence (`docs/redis/redis.conf.example`)
+- **Logout is POST-only** — protected by CSRF token; prevents logout CSRF via `<img>` or link
+
+</details>
+
+<details>
+<summary><b>Requests and data</b></summary>
+
+- **Google OAuth** — one-shot `state` parameter validated with `hash_equals()` and consumed before any side effect; account resolution links only Google-verified emails; Google-only accounts (`password = NULL`) never reach `password_verify()` and are refused by password reset; hybrid accounts log in with either method; requests to Google go through cURL with SSL verification and timeouts, and the `client_secret` is read from the environment, never logged
+- **CSRF tokens** on all POST forms — generated via `App\Core\Csrf::token()`, validated with `hash_equals()` in every controller; **token rotated** after each successful verification
+- **HTTP Security Headers** — `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Content-Security-Policy`, `Permissions-Policy` set in `public/.htaccess` via `mod_headers`; HSTS commented out, ready for HTTPS
+- All DB queries via MySQLi prepared statements
+- **Self-hosted assets** — no external CDN in any view; eliminates supply-chain risk and `Referer` header token leakage
+- User delete requires POST — not exploitable via `<img>` or link prefetch
+- **Admin self-protection** — admins cannot delete their own account or remove their own `is_admin` flag
+- **Custom error pages** — 404, 403, 500 views are standalone (no DB/session dependency); DB errors logged via `error_log()`, never exposed to the browser
+- **Audit log** — `AuditLog::record()` wrapped in try/catch so a logging failure never aborts the main flow; IP from `$_SERVER['REMOTE_ADDR']` only; records preserved via FK `ON DELETE SET NULL` when user is deleted
+
+</details>
+
+## Architecture
 
 ```
 ├── app/            # MVC core — Config, Controller, Core, Middleware, Model, Policy, Service
 ├── database/        # Schema, test schema, and seed data
-├── libs/            # File-based cache implementation
+├── libs/            # Cache (file and Redis) and Redis connector
 ├── public/           # Web root — front controller, CSS/JS/fonts, .htaccess
 ├── routes/           # Route definitions
 ├── storage/          # Runtime cache (not web-accessible)
@@ -183,16 +229,8 @@ This step is optional. Without it the app works normally but the "Continue with 
 
 See [CLAUDE.md](CLAUDE.md) for the full file-by-file breakdown.
 
-## Usage
-
-1. Open `http://localhost/Encriptacion_PHP/public/` in your browser
-2. Log in with a seeded user (e.g. username `Admin`, password `Admin1234`)
-3. Click your username in the nav to access your **profile** — edit info or change password
-4. Visit `/sessions` to view your active sessions and revoke any device individually or all-but-current
-5. Admin users (`is_admin = 1`) see the **Users** and **Activity Log** links in the nav → full CRUD and audit history
-6. To recover a password, click "Forgot your password?" on the login page
-
-## URL Routing
+<details>
+<summary><b>URL routing</b></summary>
 
 All routes are declared in `routes/web.php` and dispatched by `App\Core\Router`:
 
@@ -217,33 +255,10 @@ All routes are declared in `routes/web.php` and dispatched by `App\Core\Router`:
 | `POST /sessions/revoke`        | `SessionController::revoke()`                                                     |
 | `POST /sessions/revoke-others` | `SessionController::revokeOthers()`                                               |
 
-## Security
+</details>
 
-- Passwords hashed with bcrypt (`PASSWORD_DEFAULT`)
-- Session set only after successful `password_verify()`; `session_regenerate_id(true)` called immediately after to prevent session fixation
-- **Secure session cookie** — `session_start_secure()` helper enforces `HttpOnly`, `SameSite=Lax`, and `Secure` (on HTTPS) on every session start — including after logout and session timeout. `Lax` (not `Strict`) so the session survives the cross-site top-level navigation the Google OAuth callback performs, while still blocking cross-site POST (CSRF)
-- **Google OAuth** — one-shot `state` parameter validated with `hash_equals()` and consumed before any side effect; account resolution links only Google-verified emails; Google-only accounts (`password = NULL`) never reach `password_verify()` and are refused by password reset; hybrid accounts log in with either method; requests to Google go through cURL with SSL verification and timeouts, and the `client_secret` is read from the environment, never logged
-- **HTTP Security Headers** — `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Content-Security-Policy`, `Permissions-Policy` set in `public/.htaccess` via `mod_headers`; HSTS commented out, ready for HTTPS
-- **CSRF tokens** on all POST forms — generated via `App\Core\Csrf::token()`, validated with `hash_equals()` in every controller; **token rotated** after each successful verification
-- **Logout is POST-only** — protected by CSRF token; prevents logout CSRF via `<img>` or link
-- Reset tokens: 256-bit (`bin2hex(random_bytes(32))`), 1-hour expiry, single-use, stored as SHA-256 hash in DB
-- **User enumeration prevention** — `forgot-password` always returns the same generic response regardless of whether the email is registered
-- All DB queries via MySQLi prepared statements
-- **Self-hosted assets** — no external CDN in any view; eliminates supply-chain risk and `Referer` header token leakage
-- Email validated with `filter_var()` before DB lookup
-- SMTP with STARTTLS (port 587)
-- Remember-me: raw token in cookie, SHA-256 hash in DB — cookie is `HttpOnly`, `SameSite=Strict`, `Secure` on HTTPS (the remember-me cookie stays `Strict`; only the session cookie is `Lax`, for the OAuth callback)
-- Session timeout enforced on every protected request; clears remember cookie to prevent silent re-login
-- User delete requires POST — not exploitable via `<img>` or link prefetch
-- **Admin self-protection** — admins cannot delete their own account or remove their own `is_admin` flag
-- **Account lockout** — 5 consecutive failed logins lock the account for 15 min (configurable); only tracked for existing usernames; lockout cleared on successful login or password reset
-- **Custom error pages** — 404, 403, 500 views are standalone (no DB/session dependency); DB errors logged via `error_log()`, never exposed to the browser
-- **Audit log** — `AuditLog::record()` wrapped in try/catch so a logging failure never aborts the main flow; IP from `$_SERVER['REMOTE_ADDR']` only; records preserved via FK `ON DELETE SET NULL` when user is deleted
-- **Redis sessions (optional)** — `SESSION_DRIVER=redis` uses the native phpredis handler with locking and `session.use_strict_mode=1`; falls back to files if Redis is unreachable. Session payload (`session_token`, CSRF token, OAuth `state`) is stored in clear in Redis, like in the session files today, and the key is the session ID: protect Redis with the ACL user, local `bind` and no persistence (`docs/redis/redis.conf.example`)
-- **Per-IP login throttle (optional)** — `LOGIN_IP_THROTTLE_ENABLED=true` limits login attempts per IP (`LOGIN_IP_MAX_ATTEMPTS` per `LOGIN_IP_WINDOW` seconds) with Redis `INCR` + `EXPIRE`; the IP is stored as a SHA-256 hash and it fails open if Redis is down (the per-account lockout still applies)
-- **Active sessions** — every login stores only the SHA-256 hash of a random session token in `user_sessions` (never the raw token); `ActiveSessionMiddleware` checks the hash on protected requests and force-logs-out the browser if the row was revoked; revoke/revoke-others queries are always scoped to `user_id`, so one user cannot terminate another's session
-
-## Cache
+<details>
+<summary><b>Cache behaviour and configuration</b></summary>
 
 - Cached queries: `/users` listing (`App\Model\User::getAll()`) and Activity Log queries
 - Cache keys: `users.all` and `activity_log.*` (query-specific keys)
@@ -253,9 +268,11 @@ All routes are declared in `routes/web.php` and dispatched by `App\Core\Router`:
 - File driver storage: `storage/cache/*.cache`; if the directory is not writable, cache is disabled for the request and a warning is logged (no HTTP 500)
 - Redis driver (optional, needs `ext-redis` and a Redis/Valkey server): keys use `{REDIS_PREFIX}{CACHE_VERSION}:cache:` with native TTLs. User and Activity Log query results expire after 60 seconds. If Redis is down or misconfigured the app keeps working without cache (one log line per request, no HTTP 500). Connection settings: `REDIS_HOST`, `REDIS_PORT`, `REDIS_USERNAME`, `REDIS_PASSWORD`, `REDIS_DB`, `REDIS_PREFIX`, `REDIS_CONNECT_TIMEOUT`, `REDIS_READ_TIMEOUT`. A hardened server config lives in `docs/redis/redis.conf.example` (keep your real `redis.conf` out of Git). `login_attempts` and `user_sessions` intentionally stay in MySQL — see `docs/redis/por-que-mysql.md`
 
+</details>
+
 ## Testing
 
-The project includes an integration test suite (PHPUnit 11) that runs against a real MySQL database.
+The project includes an integration test suite (PHPUnit 13) that runs against a real MySQL database.
 
 ### Local setup
 
@@ -287,16 +304,16 @@ Tests run automatically on every push and PR to `master` via GitHub Actions (`.g
 3. Commit your changes following [Conventional Commits](https://www.conventionalcommits.org/)
 4. Push and open a Pull Request
 
-<div align="center">
-
 ## License
 
-MIT License — see the `LICENSE` file for details.
+Released under the MIT License — see [LICENSE](LICENSE).
 
 ---
 
+<div align="center">
+
 jandrescodes — jandrespb4@gmail.com
 
-[https://github.com/jandrescodes/Encriptacion_PHP](https://github.com/jandrescodes/Encriptacion_PHP)
+[github.com/jandrescodes/Encriptacion_PHP](https://github.com/jandrescodes/Encriptacion_PHP)
 
 </div>

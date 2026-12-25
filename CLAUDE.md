@@ -7,7 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Custom PHP MVC authentication system built with Composer, a lightweight router, and role-based access control.
 
 - **Server:** XAMPP (Apache + MySQL) at `http://localhost/Encriptacion_PHP/public`
-- **PHP:** >= 8.2
+- **PHP:** >= 8.4
 - **Database:** MySQL/MariaDB (import `database/schema.sql` to initialize)
 - **Dependencies:** Composer — `phpmailer/phpmailer`, `vlucas/phpdotenv`, `phpunit/phpunit` (dev)
 
@@ -47,7 +47,7 @@ SMTP_PORT=587
 
 APP_URL=http://localhost/Encriptacion_PHP/public
 APP_TIMEZONE=America/Bogota
-APP_VERSION=1.18.0
+APP_VERSION=1.19.0
 
 OAUTH_GOOGLE_ENABLED=false
 OAUTH_GOOGLE_CLIENT_ID=
@@ -300,7 +300,7 @@ Loaded **only** on pages that set `$useDataTables = true`. The flag loads the fu
 
 ## Security Patterns
 
-- Passwords hashed with `password_hash($pass, PASSWORD_DEFAULT)` (bcrypt)
+- Passwords hashed with `password_hash($pass, PASSWORD_DEFAULT)` (bcrypt, cost 12 on PHP 8.4; older cost-10 hashes still verify and are not rehashed on login)
 - Session variables assigned only after successful `password_verify()` — never on failed login
 - `session_regenerate_id(true)` called immediately after login to prevent session fixation
 - **Secure session cookie**: `session_start_secure()` (defined in `app/Config/autoload.php`) applies `httponly=true`, `samesite=Lax`, `secure=true` (on HTTPS) before every `session_start()` — called on bootstrap, logout, and session timeout. `Lax` (not `Strict`) so the cookie is sent on the cross-site top-level navigation the Google OAuth callback performs (`accounts.google.com` → `localhost`) without losing the one-shot `state`; `Lax` still blocks cross-site POST
@@ -330,7 +330,7 @@ Loaded **only** on pages that set `$useDataTables = true`. The flag loads the fu
 
 ### Stack
 
-- **PHPUnit ^11.0** — integration + unit tests against a real MySQL database (`login_test`)
+- **PHPUnit ^13.5** — integration + unit tests against a real MySQL database (`login_test`)
 - **177 tests total:** 2 in `tests/Unit/PasswordPolicyTest.php`, 2 in `tests/Unit/UserPolicyTest.php`, 4 in `tests/Integration/SessionIssuerTest.php`, 6 in `tests/Integration/LoginServiceTest.php`, 4 in `tests/Unit/FlashTest.php`, 6 in `tests/Unit/RouterTest.php` (middleware chain per route), 14 in `tests/Unit/UserTest.php` (User model), 7 in `tests/Unit/LoginAttemptTest.php` (LoginAttempt model), 18 in `tests/Unit/ActivityLogTest.php` (ActivityLog model), 13 in `tests/Unit/UserSessionTest.php` (UserSession model), 14 in `tests/Unit/UserOAuthTest.php` (OAuth User helpers), 19 in `tests/Integration/AuthTest.php` (Auth class), 8 in `tests/Integration/AuthLoginTest.php` (login/logout characterization), 10 in `tests/Integration/AuthGoogleCallbackTest.php` (Google OAuth callback) ; plus 10 in `tests/Unit/Cache/FileCacheTest.php`, 17 in `tests/Unit/Cache/RedisCacheTest.php` (both extend `CacheContractTestCase`), 11 in `tests/Integration/UserCacheRedisTest.php`, 2 in `tests/Integration/ActivityLogCacheRedisTest.php`, 6 in `tests/Integration/SessionStorageTest.php` (session handler, uses `#[RunInSeparateProcess]`) and 4 in `tests/Integration/LoginThrottleTest.php` — 107 unit + 70 integration. Redis tests hit a real server (DB 15, prefix `encphp_test:`; `Tests\Support\InteractsWithRedis` refuses DB 0 or a prefix without `test`) and are skipped when it is absent unless `REDIS_REQUIRED=true` (CI)
 - **CI:** `.github/workflows/tests.yml` — runs on push/PR to `master` with a MySQL 8.0 service; a second `quality` job runs `composer stan` (PHPStan level 1 with `phpstan-baseline.neon`: raise one level per round and shrink the baseline) and `composer lint` (Pint, preset `psr12`, `views/` excluded). Dependabot (`.github/dependabot.yml`) groups minor/patch for composer and GitHub Actions
 - A local `.env.testing` with `LOGIN_LOCKOUT_ENABLED=false` and the Redis IP throttle (it accumulates across runs) would break the login tests, so `AuthLoginTest` and `LoginServiceTest` force both via `$_ENV`; controllers audit through `$this->audit` on the test connection, so the DB singleton is never needed in tests
@@ -366,7 +366,7 @@ composer test:integration  # Auth + Google OAuth callback + Redis (cache, sessio
 
 | Path                                           | Purpose                                                                                                                                                                                                                                                             |
 | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `phpunit.xml`                                  | PHPUnit 11 config — suites, bootstrap, env overrides                                                                                                                                                                                                                |
+| `phpunit.xml`                                  | PHPUnit 13 config — suites, bootstrap, env overrides                                                                                                                                                                                                                |
 | `.env.testing`                                 | Test environment vars (gitignored)                                                                                                                                                                                                                                  |
 | `database/schema_test.sql`                     | Table-only schema for `login_test` (no `CREATE DATABASE`)                                                                                                                                                                                                           |
 | `tests/bootstrap.php`                          | Minimal bootstrap — `.env.testing` → `$_ENV`, then autoload                                                                                                                                                                                                         |

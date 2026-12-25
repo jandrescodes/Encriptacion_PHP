@@ -6,6 +6,23 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 > Note: Entries before `1.3.1` may reference legacy paths (`config/`, `controllers/`, `model/`) that were moved to `app/Config/`, `app/Controller/`, and `app/Model/`.
 
+## [1.19.0] — 2026-12-25
+
+### Changed
+
+- **PHP 8.4 es la versión mínima** (antes 8.2). Antes de desplegar, el servidor debe tener PHP 8.4 tanto en web como en CLI; el CI corre sobre 8.4.
+- Las contraseñas nuevas o cambiadas se guardan con bcrypt de coste 12 (valor por defecto de PHP 8.4); las existentes siguen funcionando.
+- PHPMailer 7.5, PHPUnit 13.5 y Pint 1.33.
+- Dependabot deja de ignorar las versiones nuevas de Pint; solo sigue ignorando los saltos mayores de PHPUnit.
+
+### Fixed
+
+- Deprecación de PHP 8.4 en la preparación de sesión de los tests (`session.use_only_cookies`).
+
+### Security
+
+- Se cierran los avisos de seguridad publicados para PHPMailer 6.x y Pint 1.30.4.
+
 ## [1.18.0] — 2026-11-13
 
 ### Fixed
