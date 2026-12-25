@@ -7,8 +7,6 @@ updates:
     ignore:
       - dependency-name: phpunit/phpunit
         update-types: [version-update:semver-major]
-      - dependency-name: laravel/pint
-        versions: [">=1.30.5"]
     groups:
       composer-minor-patch:
         update-types: [minor, patch]
