@@ -236,7 +236,6 @@ final class AuthLoginTest extends TestCase
     private function startFileSession(): void
     {
         ini_set('session.use_cookies', '0');
-        ini_set('session.use_only_cookies', '0');
         ini_set('session.cache_limiter', '');
         ini_set('session.save_path', sys_get_temp_dir());
         session_start();
