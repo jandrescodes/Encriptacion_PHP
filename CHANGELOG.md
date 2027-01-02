@@ -6,6 +6,25 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 > Note: Entries before `1.3.1` may reference legacy paths (`config/`, `controllers/`, `model/`) that were moved to `app/Config/`, `app/Controller/`, and `app/Model/`.
 
+## [Unreleased]
+
+### Security
+
+- Las cuentas con contraseña y Google deben indicar la contraseña actual para cambiarla; antes bastaba la sesión abierta.
+- Restablecer la contraseña cierra todas las sesiones y el remember-me; cambiarla desde el perfil conserva solo la sesión actual y borra el remember-me.
+- El token de recuperación se consume de forma atómica: dos peticiones simultáneas no pueden usarlo a la vez.
+- `/forgot-password` responde siempre lo mismo, también para cuentas de Google.
+- El listado de usuarios (y su caché, ahora con la clave `users.all.v2`) ya no incluye los hashes de contraseña ni de remember-me.
+
+### Fixed
+
+- Las cuentas con contraseña y Google pueden recuperar la contraseña.
+- Un fallo de conexión a la base de datos responde 503 con la página de error en vez de un error fatal; la conexión fija `utf8mb4`.
+- La caducidad del remember-me y del token de recuperación se calcula en MySQL, sin depender de la zona horaria de PHP.
+- Las sesiones caducadas se purgan al iniciar sesión y `/sessions` no las lista.
+- Un `User-Agent` de más de 255 caracteres ya no impide iniciar sesión.
+- El CRUD de usuarios valida en el servidor nombres, usuario, formato del email y contraseña obligatoria al crear, con las mismas reglas que el perfil (`UserValidator`).
+
 ## [1.19.0] — 2026-12-25
 
 ### Changed

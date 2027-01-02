@@ -78,7 +78,7 @@ Server-side filters by event type, username and date range.
 - Cache for the users listing and Activity Log queries (file by default, optional Redis/Valkey); user-list cache invalidates on writes and Activity Log results expire after 60 seconds. Optional Redis-backed PHP sessions and per-IP login throttling degrade gracefully if Redis is down
 - DataTables-powered tables with export (Copy, PDF, Excel, CSV, Print) and column visibility toggle
 - SweetAlert2 notifications for CRUD and authentication feedback
-- 177-test PHPUnit suite (unit + integration) running against a real MySQL database, with CI via GitHub Actions
+- 203-test PHPUnit suite (unit + integration) running against a real MySQL database, with CI via GitHub Actions
 
 ## Quick start
 
@@ -172,7 +172,7 @@ The main guarantees, grouped by area:
 <summary><b>Passwords and recovery</b></summary>
 
 - Passwords hashed with bcrypt (`PASSWORD_DEFAULT`, cost 12 on PHP 8.4)
-- Reset tokens: 256-bit (`bin2hex(random_bytes(32))`), 1-hour expiry, single-use, stored as SHA-256 hash in DB
+- Reset tokens: 256-bit (`bin2hex(random_bytes(32))`), 1-hour expiry, single-use, stored as SHA-256 hash in DB; resetting the password closes every session and the remember-me token
 - **User enumeration prevention** — `forgot-password` always returns the same generic response regardless of whether the email is registered
 - Email validated with `filter_var()` before DB lookup
 - SMTP with STARTTLS (port 587)
@@ -261,7 +261,7 @@ All routes are declared in `routes/web.php` and dispatched by `App\Core\Router`:
 <summary><b>Cache behaviour and configuration</b></summary>
 
 - Cached queries: `/users` listing (`App\Model\User::getAll()`) and Activity Log queries
-- Cache keys: `users.all` and `activity_log.*` (query-specific keys)
+- Cache keys: `users.all.v2` and `activity_log.*` (query-specific keys)
 - User-list invalidation: on create, edit, delete, and password update
 - Activity Log freshness: query-specific entries expire after 60 seconds; new log events do not invalidate existing entries immediately
 - Controls: `CACHE_ENABLED=true|false`, `CACHE_TTL_USERS=<seconds>`, `CACHE_DRIVER=file|redis` (default `file`), `CACHE_VERSION` (bump it to invalidate everything in Redis)
@@ -289,8 +289,8 @@ cp .env.testing.example .env.testing
 composer test
 
 # Run by suite
-composer test:unit         # models + OAuth helpers + cache + policies/flash/router — 107 tests
-composer test:integration  # Auth + Google OAuth callback + Redis (cache, sessions, IP throttle) + login/session services — 70 tests
+composer test:unit         # models + OAuth helpers + cache + policies/flash/router — 110 tests
+composer test:integration  # Auth + Google OAuth callback + Redis (cache, sessions, IP throttle) + login/session services — 93 tests
 ```
 
 ### CI
