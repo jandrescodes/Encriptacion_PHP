@@ -92,4 +92,27 @@ final class SessionIssuerTest extends TestCase
         $this->assertSame($token, $_SESSION['session_token']);
         $this->assertNull($this->sessionRow($token));
     }
+
+    #[Test]
+    public function it_purges_expired_sessions_on_login(): void
+    {
+        $user = $this->createUser();
+        $this->createSession($user['id']);
+        self::$db->query('UPDATE user_sessions SET last_activity = DATE_SUB(NOW(), INTERVAL 1 DAY)');
+
+        (new SessionIssuer(self::$db))->issue(['id' => $user['id'], 'first_name' => 'Test', 'is_admin' => '0']);
+
+        $this->assertSame(1, (int) self::$db->query('SELECT COUNT(*) FROM user_sessions')->fetch_row()[0]);
+    }
+
+    #[Test]
+    public function it_truncates_a_long_user_agent(): void
+    {
+        $user = $this->createUser();
+        $_SERVER['HTTP_USER_AGENT'] = str_repeat('a', 400);
+
+        (new SessionIssuer(self::$db))->issue(['id' => $user['id'], 'first_name' => 'Test', 'is_admin' => '0']);
+
+        $this->assertSame(255, (int) self::$db->query('SELECT CHAR_LENGTH(user_agent) FROM user_sessions')->fetch_row()[0]);
+    }
 }

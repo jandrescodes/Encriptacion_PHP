@@ -54,9 +54,9 @@ final class UserSessionTest extends TestCase
         $s2 = $this->createSession($userA['id']);
         $this->createSession($userB['id']);
 
-        self::$db->query("UPDATE user_sessions SET last_activity = DATE_SUB(NOW(), INTERVAL 1 HOUR) WHERE id={$s1['id']}");
+        self::$db->query("UPDATE user_sessions SET last_activity = DATE_SUB(NOW(), INTERVAL 10 MINUTE) WHERE id={$s1['id']}");
 
-        $sessions = $this->model->getForUser($userA['id'], $s2['token_hash']);
+        $sessions = $this->model->getForUser($userA['id'], $s2['token_hash'], 1800);
 
         $this->assertCount(2, $sessions);
         $this->assertSame((string) $s2['id'], (string) $sessions[0]['id']);
@@ -69,7 +69,7 @@ final class UserSessionTest extends TestCase
         $s1   = $this->createSession($user['id']);
         $s2   = $this->createSession($user['id']);
 
-        $sessions = $this->model->getForUser($user['id'], $s1['token_hash']);
+        $sessions = $this->model->getForUser($user['id'], $s1['token_hash'], 1800);
 
         foreach ($sessions as $row) {
             $expected = ((int) $row['id'] === $s1['id']) ? 1 : 0;
@@ -194,5 +194,18 @@ final class UserSessionTest extends TestCase
 
         $row = self::$db->query("SELECT id FROM user_sessions WHERE id={$s['id']}")->fetch_assoc();
         $this->assertNull($row);
+    }
+
+    #[Test]
+    public function get_for_user_omits_expired_sessions(): void
+    {
+        $user    = $this->createUser();
+        $expired = $this->createSession($user['id']);
+        $current = $this->createSession($user['id']);
+        self::$db->query("UPDATE user_sessions SET last_activity = DATE_SUB(NOW(), INTERVAL 1 DAY) WHERE id = {$expired['id']}");
+
+        $sessions = $this->model->getForUser($user['id'], $current['token_hash'], 1800);
+
+        $this->assertSame([$current['id']], array_map(fn (array $row): int => (int) $row['id'], $sessions));
     }
 }

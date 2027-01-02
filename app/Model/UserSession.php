@@ -60,16 +60,16 @@ class UserSession extends Model
         return $exists;
     }
 
-    public function getForUser(int $userId, string $currentTokenHash): array
+    public function getForUser(int $userId, string $currentTokenHash, int $ttlSeconds): array
     {
         $stmt = $this->db->prepare(
             "SELECT id, ip_address, user_agent, via_remember, created_at, last_activity,
                     (token_hash = ?) AS is_current
              FROM user_sessions
-             WHERE user_id = ?
+             WHERE user_id = ? AND last_activity >= DATE_SUB(NOW(), INTERVAL ? SECOND)
              ORDER BY last_activity DESC"
         );
-        $stmt->bind_param('si', $currentTokenHash, $userId);
+        $stmt->bind_param('sii', $currentTokenHash, $userId, $ttlSeconds);
         $stmt->execute();
         $result   = $stmt->get_result();
         $sessions = $result->fetch_all(MYSQLI_ASSOC);

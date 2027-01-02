@@ -31,11 +31,15 @@ final class SessionIssuer
         $_SESSION['session_token'] = $token;
 
         if (filter_var(env('ACTIVE_SESSIONS_ENABLED', true), FILTER_VALIDATE_BOOLEAN)) {
-            (new UserSession($this->connection))->create(
+            $sessions = new UserSession($this->connection);
+            // No hay tarea programada: las filas caducadas se limpian al abrir una sesión.
+            $sessions->purgeExpired((int) env('SESSION_TIMEOUT', 1800));
+            $sessions->create(
                 (int) $user['id'],
                 $token,
                 $_SERVER['REMOTE_ADDR'] ?? '',
-                $_SERVER['HTTP_USER_AGENT'] ?? '',
+                // La columna admite 255 caracteres y en modo estricto un valor mayor aborta el login.
+                mb_substr($_SERVER['HTTP_USER_AGENT'] ?? '', 0, 255, 'UTF-8'),
                 $viaRemember
             );
         }

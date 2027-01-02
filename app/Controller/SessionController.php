@@ -28,7 +28,11 @@ class SessionController extends Controller
     {
         $this->render('session/index.php', [
             'pageTitle'    => 'Active Sessions — SecureAuth',
-            'sessions'     => $this->sessionModel->getForUser((int) $_SESSION['user_id'], $this->currentTokenHash()),
+            'sessions'     => $this->sessionModel->getForUser(
+                (int) $_SESSION['user_id'],
+                $this->currentTokenHash(),
+                (int) env('SESSION_TIMEOUT', 1800)
+            ),
             'pageScripts'  => ['js/sessions-revoke.js'],
         ], protected: true);
     }
