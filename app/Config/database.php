@@ -11,15 +11,16 @@ class Database
     public static function getConnection(): \mysqli
     {
         if (self::$instance === null) {
-            $conn = new \mysqli(
-                env('DB_HOST', 'localhost'),
-                env('DB_USERNAME', 'root'),
-                env('DB_PASSWORD', ''),
-                env('DB_DATABASE')
-            );
-
-            if ($conn->connect_error) {
-                error_log("DB connection failed: " . $conn->connect_error);
+            try {
+                $conn = new \mysqli(
+                    env('DB_HOST', 'localhost'),
+                    env('DB_USERNAME', 'root'),
+                    env('DB_PASSWORD', ''),
+                    env('DB_DATABASE')
+                );
+                $conn->set_charset('utf8mb4');
+            } catch (\mysqli_sql_exception $e) {
+                error_log("DB connection failed: " . $e->getMessage());
                 http_response_code(503);
                 require __DIR__ . '/../../views/errors/500.php';
                 exit;
