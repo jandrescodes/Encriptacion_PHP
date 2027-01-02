@@ -9,7 +9,7 @@ use App\Core\Flash;
 use App\Model\ActivityLog;
 use App\Model\User;
 use App\Policy\UserPolicy;
-use App\Service\PasswordPolicy;
+use App\Service\UserValidator;
 
 class UserController extends Controller
 {
@@ -38,15 +38,15 @@ class UserController extends Controller
         if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_user'])) {
             $this->verifyCsrf('/users/create');
             $data = [
-                'first_name' => $_POST['first_name'],
-                'last_name'  => $_POST['last_name'],
+                'first_name' => $_POST['first_name'] ?? '',
+                'last_name'  => $_POST['last_name'] ?? '',
                 'email'      => $_POST['email'] ?? '',
-                'username'   => $_POST['username'],
-                'password'   => $_POST['password'],
+                'username'   => $_POST['username'] ?? '',
+                'password'   => $_POST['password'] ?? '',
                 'is_admin'   => isset($_POST['is_admin']) ? 1 : 0,
             ];
 
-            $error = $this->validateUser($data);
+            $error = (new UserValidator($this->userModel))->validate($data, passwordRequired: true);
 
             if ($error) {
                 Flash::error($error);
@@ -86,15 +86,15 @@ class UserController extends Controller
             }
 
             $data = [
-                'first_name' => $_POST['first_name'],
-                'last_name'  => $_POST['last_name'],
+                'first_name' => $_POST['first_name'] ?? '',
+                'last_name'  => $_POST['last_name'] ?? '',
                 'email'      => $_POST['email'] ?? '',
-                'username'   => $_POST['username'],
+                'username'   => $_POST['username'] ?? '',
                 'password'   => $_POST['password'] ?? '',
                 'is_admin'   => isset($_POST['is_admin']) ? 1 : 0,
             ];
 
-            $error = $this->validateUser($data, $id);
+            $error = (new UserValidator($this->userModel))->validate($data, $id);
 
             if ($error) {
                 Flash::error($error);
@@ -152,24 +152,5 @@ class UserController extends Controller
         }
 
         $this->redirect('/users');
-    }
-
-    private function validateUser(array $data, ?int $excludeId = null): ?string
-    {
-        if (!empty($data['password']) && ($policyError = PasswordPolicy::validate($data['password']))) {
-            return $policyError;
-        }
-
-        $byEmail = $this->userModel->getByEmail($data['email']);
-        if ($byEmail && (int) $byEmail['id'] !== $excludeId) {
-            return 'Email is already registered';
-        }
-
-        $byUsername = $this->userModel->getByUsername($data['username']);
-        if ($byUsername && (int) $byUsername['id'] !== $excludeId) {
-            return 'Username is already taken';
-        }
-
-        return null;
     }
 }
