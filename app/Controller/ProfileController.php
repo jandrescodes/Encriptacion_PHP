@@ -8,7 +8,9 @@ use App\Core\Controller;
 use App\Core\Flash;
 use App\Model\ActivityLog;
 use App\Model\User;
+use App\Model\UserSession;
 use App\Service\PasswordPolicy;
+use App\Service\UserValidator;
 
 class ProfileController extends Controller
 {
@@ -34,7 +36,7 @@ class ProfileController extends Controller
                 'username'   => $_POST['username']    ?? '',
             ];
 
-            $error = $this->validateProfile($data, $id);
+            $error = (new UserValidator($this->userModel))->validate($data, $id, emailRequired: true);
 
             if ($error) {
                 Flash::error($error);
@@ -89,16 +91,15 @@ class ProfileController extends Controller
             $this->redirect('/profile');
         }
 
-        if (!User::isOAuthAccount($user)) {
-            $hash = $this->userModel->getPasswordById($id);
-
-            if (!$hash || !password_verify($current, $hash)) {
-                Flash::error('Current password is incorrect');
-                $this->redirect('/profile');
-            }
+        if (User::hasPassword($user) && !password_verify($current, $user['password'])) {
+            Flash::error('Current password is incorrect');
+            $this->redirect('/profile');
         }
 
         if ($this->userModel->updatePasswordProfile($id, $new)) {
+            $currentHash = hash('sha256', $_SESSION['session_token'] ?? '');
+            (new UserSession($this->connection))->revokeAllExcept($id, $currentHash);
+            $this->userModel->clearRememberToken($id);
             $this->audit->record(ActivityLog::EVENT_PASSWORD_CHANGED, 'Password set via profile', $id);
             Flash::success('Password updated successfully');
         } else {
@@ -106,28 +107,5 @@ class ProfileController extends Controller
         }
 
         $this->redirect('/profile');
-    }
-
-    private function validateProfile(array $data, int $id): ?string
-    {
-        if (empty($data['first_name']) || empty($data['last_name']) || empty($data['username'])) {
-            return 'First name, last name and username are required';
-        }
-
-        if (empty($data['email']) || !filter_var($data['email'], FILTER_VALIDATE_EMAIL)) {
-            return 'A valid email address is required';
-        }
-
-        $byEmail = $this->userModel->getByEmail($data['email']);
-        if ($byEmail && (int) $byEmail['id'] !== $id) {
-            return 'Email is already registered';
-        }
-
-        $byUsername = $this->userModel->getByUsername($data['username']);
-        if ($byUsername && (int) $byUsername['id'] !== $id) {
-            return 'Username is already taken';
-        }
-
-        return null;
     }
 }

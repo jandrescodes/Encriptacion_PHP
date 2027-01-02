@@ -59,12 +59,12 @@
     <!-- Form 2: Change password -->
     <div class="card shadow-sm">
         <div class="card-header bg-dark text-white">
-            <?= !empty($user['oauth_provider']) ? 'Set a Password' : 'Change Password' ?>
+            <?= \App\Model\User::hasPassword($user) ? 'Change Password' : 'Set a Password' ?>
         </div>
         <form action="<?= APP_URL ?>/profile/password" method="post">
             <input type="hidden" name="_csrf" value="<?= \App\Core\Csrf::token() ?>">
             <div class="card-body">
-                <?php if (empty($user['oauth_provider'])): ?>
+                <?php if (\App\Model\User::hasPassword($user)): ?>
                 <div class="mb-3">
                     <label for="current_password" class="form-label">Current Password</label>
                     <div class="input-group">
@@ -105,7 +105,7 @@
             <div class="card-footer">
                 <button type="submit" name="change_password" class="btn btn-app-primary">
                     <i class="fas fa-shield-alt mr-1"></i>
-                    <?= !empty($user['oauth_provider']) ? 'Set Password' : 'Update Password' ?>
+                    <?= \App\Model\User::hasPassword($user) ? 'Update Password' : 'Set Password' ?>
                 </button>
             </div>
         </form>

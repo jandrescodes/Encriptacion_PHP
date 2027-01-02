@@ -6,6 +6,7 @@ namespace App\Core;
 
 use App\Model\LoginAttempt;
 use App\Model\User;
+use App\Model\UserSession;
 use App\Service\RememberCookie;
 use App\Service\SessionIssuer;
 
@@ -80,9 +81,8 @@ class Auth
 
     public function issueRememberToken(int $userId): string
     {
-        $token   = bin2hex(random_bytes(32));
-        $expires = date('Y-m-d H:i:s', time() + $this->rememberTtl());
-        $this->userModel->setRememberToken($userId, $this->hashToken($token), $expires);
+        $token = bin2hex(random_bytes(32));
+        $this->userModel->setRememberToken($userId, $this->hashToken($token), $this->rememberTtl());
         return $token;
     }
 
@@ -98,18 +98,21 @@ class Auth
 
     public function createPasswordResetToken(string $email): ?string
     {
-        if (!$this->userModel->getByEmail($email)) {
+        $user = $this->userModel->getByEmail($email);
+
+        // Una cuenta que solo usa Google no tiene contraseña que restablecer.
+        if (!$user || !User::hasPassword($user)) {
             return null;
         }
 
         $token     = bin2hex(random_bytes(32));
         $tokenHash = hash('sha256', $token);
-        $expires   = date('Y-m-d H:i:s', strtotime('+1 hour'));
 
         $stmt = $this->connection->prepare(
-            "INSERT INTO password_resets (email, token, expires_at) VALUES (?, ?, ?)"
+            "INSERT INTO password_resets (email, token, expires_at)
+             VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 1 HOUR))"
         );
-        $stmt->bind_param("sss", $email, $tokenHash, $expires);
+        $stmt->bind_param("ss", $email, $tokenHash);
         $stmt->execute();
         $stmt->close();
 
@@ -118,33 +121,53 @@ class Auth
 
     public function consumeResetToken(string $token, string $newPassword): ?string
     {
-        $tokenHash = hash('sha256', $token);
-        $stmt      = $this->connection->prepare(
-            "SELECT email FROM password_resets
-             WHERE token = ? AND expires_at > NOW() AND used = 0
-             ORDER BY created_at DESC LIMIT 1"
+        $this->connection->begin_transaction();
+
+        try {
+            $email = $this->redeemResetToken(hash('sha256', $token), $newPassword);
+            $email === null ? $this->connection->rollback() : $this->connection->commit();
+        } catch (\Throwable $e) {
+            $this->connection->rollback();
+            throw $e;
+        }
+
+        return $email;
+    }
+
+    private function redeemResetToken(string $tokenHash, string $newPassword): ?string
+    {
+        // Reclamar primero: el bloqueo de fila impide que dos peticiones usen el mismo token.
+        $stmt = $this->connection->prepare(
+            "UPDATE password_resets SET used = 1
+             WHERE token = ? AND used = 0 AND expires_at > NOW()"
         );
+        $stmt->bind_param("s", $tokenHash);
+        $stmt->execute();
+        $claimed = $stmt->affected_rows > 0;
+        $stmt->close();
+
+        if (!$claimed) {
+            return null;
+        }
+
+        $stmt = $this->connection->prepare("SELECT email FROM password_resets WHERE token = ? LIMIT 1");
         $stmt->bind_param("s", $tokenHash);
         $stmt->execute();
         $reset = $stmt->get_result()->fetch_assoc();
         $stmt->close();
 
-        if (!$reset) {
-            return null;
-        }
-
         $user = $this->userModel->getByEmail($reset['email']);
 
-        if ($user === null || User::isOAuthAccount($user)) {
+        if ($user === null || !User::hasPassword($user)) {
             return null;
         }
 
         $this->userModel->updatePassword($reset['email'], $newPassword);
 
-        $stmt = $this->connection->prepare("UPDATE password_resets SET used = 1 WHERE token = ?");
-        $stmt->bind_param("s", $tokenHash);
-        $stmt->execute();
-        $stmt->close();
+        // Quien restablece puede haber perdido el control de la cuenta: no sobrevive ningún acceso abierto.
+        // Ningún hash es la cadena vacía, así que se borran todas las sesiones.
+        (new UserSession($this->connection))->revokeAllExcept((int) $user['id'], '');
+        $this->userModel->clearRememberToken((int) $user['id']);
 
         // Clear lockout for both email and username (either could have been used at login).
         $this->clearFailedAttempts($reset['email']);

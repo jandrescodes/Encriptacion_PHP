@@ -242,7 +242,7 @@ final class AuthGoogleCallbackTest extends TestCase
     }
 
     #[Test]
-    public function reset_token_is_consumed_only_for_non_oauth_accounts(): void
+    public function accounts_without_password_cannot_request_or_redeem_a_reset(): void
     {
         $id = $this->users->createFromOAuth([
             'first_name'     => 'Jane',
@@ -254,10 +254,13 @@ final class AuthGoogleCallbackTest extends TestCase
         ]);
 
         $auth  = new Auth(self::$db);
-        $token = $auth->createPasswordResetToken('reset.oauth@gmail.com');
+        $this->assertNull($auth->createPasswordResetToken('reset.oauth@gmail.com'));
 
-        $this->assertNotEmpty($token);
-        $this->assertNull($auth->consumeResetToken($token, 'newpass123'));
+        // Un token que ya existiera (emitido antes o a mano) tampoco sirve para fijar contraseña.
+        $hash = hash('sha256', 'leftover');
+        self::$db->query("INSERT INTO password_resets (email, token, expires_at)
+            VALUES ('reset.oauth@gmail.com', '{$hash}', DATE_ADD(NOW(), INTERVAL 1 HOUR))");
+        $this->assertNull($auth->consumeResetToken('leftover', 'newpass123'));
         $this->assertNull($this->users->getById($id)['password']);
     }
 }

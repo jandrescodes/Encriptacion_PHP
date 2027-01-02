@@ -15,7 +15,7 @@ final class UserCacheRedisTest extends TestCase
 {
     use InteractsWithRedis;
 
-    private const KEY = 'encphp_test:v1:cache:users.all';
+    private const KEY = 'encphp_test:v1:cache:users.all.v2';
 
     private User $users;
     private array $existing;

@@ -97,12 +97,6 @@ class AuthController extends Controller
             $this->verifyCsrf('/forgot-password');
             $email = filter_var($_POST['email'], FILTER_SANITIZE_EMAIL);
 
-            $user = (new User($this->connection))->getByEmail($email);
-            if ($user && User::isOAuthAccount($user)) {
-                Flash::info('This account uses Google sign-in. No password reset needed.');
-                $this->redirect('/forgot-password');
-            }
-
             $token = $this->auth->createPasswordResetToken($email);
 
             if ($token) {

@@ -11,7 +11,7 @@ class User extends Model
 {
     public const OAUTH_PROVIDER_GOOGLE = 'google';
 
-    private const CACHE_KEY_ALL_USERS = 'users.all';
+    private const CACHE_KEY_ALL_USERS = 'users.all.v2';
 
     private CacheInterface $cache;
 
@@ -26,7 +26,8 @@ class User extends Model
         $ttl = (int) env('CACHE_TTL_USERS', 60);
 
         return $this->cache->remember(self::CACHE_KEY_ALL_USERS, $ttl, function (): array {
-            $result = $this->db->query("SELECT * FROM users");
+            // Sin hashes de contraseña ni de remember: el resultado se guarda en caché y llega a las vistas.
+            $result = $this->db->query("SELECT id, first_name, last_name, email, username, is_admin FROM users");
             $users  = [];
             while ($row = $result->fetch_assoc()) {
                 $users[] = $row;
@@ -149,9 +150,14 @@ class User extends Model
         return isset($user['oauth_provider']) && $user['oauth_provider'] !== null;
     }
 
+    public static function hasPassword(array $user): bool
+    {
+        return !empty($user['password']);
+    }
+
     public static function rejectPasswordLogin(array $user): ?string
     {
-        if (self::isOAuthAccount($user) && ($user['password'] ?? null) === null) {
+        if (self::isOAuthAccount($user) && !self::hasPassword($user)) {
             return 'This account uses Google sign-in. Please use "Continue with Google".';
         }
 
@@ -231,12 +237,14 @@ class User extends Model
         return $success;
     }
 
-    public function setRememberToken(int $userId, string $tokenHash, string $expiresAt): bool
+    public function setRememberToken(int $userId, string $tokenHash, int $ttlSeconds): bool
     {
+        // La caducidad se calcula en MySQL, que es quien luego la compara con NOW().
         $stmt = $this->db->prepare(
-            "UPDATE users SET remember_token = ?, remember_token_expires = ? WHERE id = ?"
+            "UPDATE users SET remember_token = ?, remember_token_expires = DATE_ADD(NOW(), INTERVAL ? SECOND)
+             WHERE id = ?"
         );
-        $stmt->bind_param("ssi", $tokenHash, $expiresAt, $userId);
+        $stmt->bind_param("sii", $tokenHash, $ttlSeconds, $userId);
         $stmt->execute();
         $success = $stmt->affected_rows >= 0;
         $stmt->close();

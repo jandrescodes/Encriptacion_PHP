@@ -140,11 +140,10 @@ final class UserTest extends TestCase
     #[Test]
     public function it_sets_and_retrieves_remember_token(): void
     {
-        $u       = $this->createUser();
-        $hash    = hash('sha256', bin2hex(random_bytes(32)));
-        $expires = date('Y-m-d H:i:s', time() + 3600);
+        $u    = $this->createUser();
+        $hash = hash('sha256', bin2hex(random_bytes(32)));
 
-        $this->users->setRememberToken($u['id'], $hash, $expires);
+        $this->users->setRememberToken($u['id'], $hash, 3600);
         $found = $this->users->getByRememberToken($hash);
         $this->assertNotNull($found);
         $this->assertSame($u['id'], (int) $found['id']);
@@ -155,7 +154,7 @@ final class UserTest extends TestCase
     {
         $u    = $this->createUser();
         $hash = hash('sha256', 'somerawtoken');
-        $this->users->setRememberToken($u['id'], $hash, date('Y-m-d H:i:s', time() + 3600));
+        $this->users->setRememberToken($u['id'], $hash, 3600);
         $this->users->clearRememberToken($u['id']);
 
         $this->assertNull($this->users->getByRememberToken($hash));
@@ -172,5 +171,24 @@ final class UserTest extends TestCase
         $this->createUser(['username' => 'a', 'email' => 'a@example.com']);
         $this->createUser(['username' => 'b', 'email' => 'b@example.com']);
         $this->assertCount(2, $this->users->getAll());
+    }
+
+    #[Test]
+    public function has_password_is_true_only_with_a_stored_hash(): void
+    {
+        $this->assertTrue(User::hasPassword(['password' => 'hash']));
+        $this->assertFalse(User::hasPassword(['password' => null]));
+    }
+
+    #[Test]
+    public function get_all_never_returns_credential_columns(): void
+    {
+        $this->createUser();
+
+        $row = $this->users->getAll()[0];
+
+        $this->assertArrayNotHasKey('password', $row);
+        $this->assertArrayNotHasKey('remember_token', $row);
+        $this->assertArrayNotHasKey('remember_token_expires', $row);
     }
 }
